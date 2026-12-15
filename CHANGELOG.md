@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · December 14, 2026
+
+- Verify saved PDF crops across all page rotations.
+
 ## 1.8.0 - 2026-11-23
 
 - Add mixed-document offline OCR that keeps existing text pages, skips blank or unsupported vector-only pages, and maps text back onto eligible rotated or cropped scans.

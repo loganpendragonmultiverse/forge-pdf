@@ -114,3 +114,7 @@ and safe CSV cells. Exercise the batch publishing menu on the synthetic practice
 ## 1.8.0 print, review and mixed OCR
 
 Check odd booklet padding, TIFF frame order, chapter boundaries, revision inputs, mixed OCR skipping, crop alignment and rejection of original or aliased OCR destinations. Reopen generated print outputs with an independent reader.
+
+## Verify saved PDF crops across all page rotations
+
+Save and reopen cropped pages at all four right angles. Compare the rendered pixels, dimensions and extracted text against the edited document.
