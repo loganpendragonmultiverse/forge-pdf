@@ -259,3 +259,7 @@ does not clear unsaved edits or alter undo/redo history.
 
 Subset export is not secure redaction. Retained pages may contain hidden content, annotations,
 links, or other PDF objects. Review exported PDFs before sharing.
+
+## Verify saved PDF crops across all page rotations
+
+Save and reopen cropped pages at all four right angles. Compare the rendered pixels, dimensions and extracted text against the edited document.
