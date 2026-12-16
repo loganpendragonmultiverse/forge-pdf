@@ -8,7 +8,7 @@ or upload. White out a line, add a replacement, remove a footer, or put pages in
 
 ## Quick start
 
-1. Download **Forge-PDF-1.8.0-Windows.zip** from the release page and extract it once.
+1. Download **Forge-PDF-1.8.1-Windows.zip** from the release page and extract it once.
 2. Open the **Forge PDF** folder and double-click **Forge PDF.exe**. No installation or Python setup is needed.
 3. Open a PDF, select **Whiteout**, and drag over the area you want to cover.
 4. Use **Add text** to place new text, then **Save a copy** under a different name.
@@ -263,3 +263,7 @@ links, or other PDF objects. Review exported PDFs before sharing.
 ## Verify saved PDF crops across all page rotations
 
 Save and reopen cropped pages at all four right angles. Compare the rendered pixels, dimensions and extracted text against the edited document.
+
+## Release 1.8.1
+
+Update PDF handling to pypdf 7.3.1, pypdfium2 5.15.2 and ReportLab 5.1.3. Verify saved crops at every page rotation.

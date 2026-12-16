@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased · December 14, 2026
+## 1.8.1 - 2026-12-16
 
-- Verify saved PDF crops across all page rotations.
+- Update PDF handling to pypdf 7.3.1, pypdfium2 5.15.2 and ReportLab 5.1.3. Verify saved crops at every page rotation.
 
 ## 1.8.0 - 2026-11-23
 
