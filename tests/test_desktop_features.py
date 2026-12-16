@@ -25,14 +25,19 @@ def wait_preview(app):
 
 @pytest.fixture
 def editor():
+    # Reclaim cycles from the previous fixture on the GUI thread before
+    # Tcl initializes another interpreter, as in the repeated-editor test.
+    gc.collect()
     app = Editor()
-    app.update()
-    errors = []
-    app.error = lambda error: errors.append(str(error))
-    app.load(Path(__file__).resolve().parents[1] / "examples" / "Welcome.pdf")
-    wait_preview(app)
-    yield app, errors
-    app.destroy()
+    try:
+        app.update()
+        errors = []
+        app.error = lambda error: errors.append(str(error))
+        app.load(Path(__file__).resolve().parents[1] / "examples" / "Welcome.pdf")
+        wait_preview(app)
+        yield app, errors
+    finally:
+        app.destroy()
 
 
 def point(app, x, y):
