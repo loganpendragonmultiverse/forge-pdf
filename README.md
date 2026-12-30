@@ -267,3 +267,24 @@ Save and reopen cropped pages at all four right angles. Compare the rendered pix
 ## Release 1.8.1
 
 Update PDF handling to pypdf 7.3.1, pypdfium2 5.15.2 and ReportLab 5.1.3. Verify saved crops at every page rotation.
+
+### Check an export and redo scans
+
+In **Offline OCR**, choose **Compare an export with this PDF** to create a private,
+self-contained HTML proof sheet. It compares the open PDF with a second file by
+page position. It flags missing fields, page counts, dimensions, cropped bounds,
+rotation, blank-looking thumbnails, lost text and differences near the margins.
+Open the HTML locally. Review flagged pages at full size. Both sets of images
+can contain sensitive data, including material removed from the exported copy.
+
+Choose **Review selected scans and retry** to process up to 20 pages per run
+in documents of up to 100 pages. Select a language and pages, then set their
+clockwise rotation relative to the original. Pages that already contain text
+stay intact. Save under a new name. The adjacent proof reports mean word
+confidence where available and flags values under 75 percent.
+
+To correct a result, keep the original document open, choose that command
+again and select only the pages to replace. Accept the previous checkpoint
+to retain the other pages. A changed checkpoint is refused. Every pass writes
+a new file and leaves the preceding PDF intact. Closing the app ends the retry
+session. The original and all copies remain on disk.

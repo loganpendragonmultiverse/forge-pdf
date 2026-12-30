@@ -102,3 +102,8 @@ The print and review menu uses production.py for bounded print, TIFF, chapter an
 ## 1.8.1 verification
 
 Run the Windows test matrix and verify the portable build with tools/verify_windows_portable.py. Check rotated crop round trips.
+
+The mixed OCR worker derives retries from original bytes. Only unselected
+page content, resources and rotation come from the last checked result.
+Proofs contain embedded PNG thumbnails and no active content or remote assets.
+Do not log document text or use the HTML file as a redacted deliverable.

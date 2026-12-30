@@ -594,6 +594,11 @@ class Editor(tk.Tk):
                     "OCR mixed document (skip searchable pages)…",
                     lambda: self.export_ocr(True, mixed=True),
                 ),
+                (
+                    "Review selected scans and retry…",
+                    lambda: self.export_ocr(True, mixed=True, review=True),
+                ),
+                ("Compare an export with this PDF…", self.review_export),
                 ("OCR searchable image copy…", self.export_ocr),
                 ("OCR text layer on scanned pages…", lambda: self.export_ocr(preserve_pages=True)),
             ),
@@ -1945,7 +1950,32 @@ class Editor(tk.Tk):
                 )
             )
 
-    def export_ocr(self, preserve_pages=False, mixed=False):
+    def review_export(self):
+        if not self.doc:
+            return
+        candidate = filedialog.askopenfilename(
+            parent=self, title="Compare exported PDF", filetypes=[("PDF", "*.pdf")]
+        )
+        if not candidate:
+            return
+        target = filedialog.asksaveasfilename(
+            parent=self,
+            title="New private proof (contains page images)",
+            defaultextension=".html",
+            filetypes=[("HTML", "*.html")],
+        )
+        if target:
+            try:
+                from .proof import proof
+
+                proof(self.doc, Document.open(Path(candidate)), Path(target))
+                self.status.configure(
+                    text=f"Open the private export review in your browser: {target}"
+                )
+            except Exception as exc:
+                self.error(exc)
+
+    def export_ocr(self, preserve_pages=False, mixed=False, review=False):
         if not self.doc:
             return False
         if self.ocr_future is not None and not self.ocr_future.done():
@@ -1970,6 +2000,51 @@ class Editor(tk.Tk):
             if language not in languages:
                 self.error(ValueError("Choose one of the installed OCR languages."))
                 return False
+        extra = {}
+        scores = {}
+        original = self.doc.data
+        if review:
+            from hashlib import sha256
+
+            source_id = sha256(original).hexdigest()
+            selection = simpledialog.askstring(
+                "Review scans",
+                "Choose up to 20 pages (for example 1, 4-6). Other pages retain their last result.",
+                initialvalue="all" if self.doc.count <= 20 else "1-20",
+                parent=self,
+            )
+            if not selection:
+                return False
+            try:
+                indices = parse_page_ranges(selection, self.doc.count)
+                if len(indices) > 20 or self.doc.count > 100:
+                    raise ValueError("Select up to 20 pages in a document of at most 100 pages.")
+            except Exception as exc:
+                self.error(exc)
+                return False
+            degrees = simpledialog.askinteger(
+                "Scan orientation",
+                "Clockwise from the original scan (0, 90, 180 or 270 degrees)",
+                initialvalue=0,
+                parent=self,
+            )
+            if degrees not in (0, 90, 180, 270):
+                if degrees is not None:
+                    self.error(ValueError("Choose a quarter-turn angle."))
+                return False
+            extra = {"selected": indices, "degrees": degrees}
+            prior = getattr(self, "review_checkpoint", None)
+            if (
+                prior
+                and prior[0] == source_id
+                and messagebox.askyesno(
+                    "Resume review",
+                    f"Keep unselected pages from {prior[1]} and redo these pages from the original?",
+                    parent=self,
+                )
+            ):
+                extra.update(checkpoint=prior[1], checksum=prior[2])
+                scores = dict(prior[3])
         title = "OCR text layer copy" if preserve_pages else "OCR searchable image copy"
         warning = (
             "This copies the original page objects and adds invisible OCR text. It accepts "
@@ -1986,6 +2061,8 @@ class Editor(tk.Tk):
                 "Pages with embedded text are kept as-is. Image pages, including cropped or rotated scans, receive a text layer. "
                 "Pages without a direct image are skipped. Forms and signatures are unsupported. The copy is unencrypted. Check recognition and alignment."
             )
+        if review:
+            warning += " A private HTML proof containing original and result page images will be saved beside the new PDF. Do not share it."
         if not messagebox.askyesno(
             title,
             f"Create a new PDF with offline {language} OCR? The current file stays open. "
@@ -2010,14 +2087,23 @@ class Editor(tk.Tk):
             return False
         try:
             destination = self.doc.export_destination(Path(path), ".pdf")
+            if review and (
+                Path(path).exists()
+                or Path(path).is_symlink()
+                or Path(path).with_suffix(".proof.html").exists()
+            ):
+                raise ValueError(
+                    "Use a new PDF name to preserve previous results and proof sheets."
+                )
             self.ocr_future = self.ocr_executor.submit(
                 self.doc.data,
                 {
                     "path": str(destination),
                     "source_paths": [str(p) for p in self.doc.sources],
                     "source_ids": list(self.doc.source_identities),
+                    **extra,
                     "mixed": mixed,
-                    "overwrite": Path(path).exists(),
+                    "overwrite": False if review else Path(path).exists(),
                     "language": language,
                     "preserve_pages": preserve_pages,
                 },
@@ -2058,6 +2144,23 @@ class Editor(tk.Tk):
             dialog.destroy()
             try:
                 future.result()
+                if review:
+                    from .proof import proof
+
+                    scores.update(future.header.get("scores", {}))
+                    checked = Document.open(destination)
+                    self.review_checkpoint = (
+                        source_id,
+                        str(destination),
+                        sha256(checked.data).hexdigest(),
+                        scores,
+                    )
+                    report = destination.with_suffix(".proof.html")
+                    proof(Document(original), checked, report, scores)
+                    self.status.configure(
+                        text=f"Saved PDF and private comparison. Open {report} in a browser."
+                    )
+                    return
                 self.status.configure(
                     text=f"OCR copy saved: {path}. Check recognized text before sharing."
                 )

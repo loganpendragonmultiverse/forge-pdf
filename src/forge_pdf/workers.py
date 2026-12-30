@@ -67,6 +67,18 @@ def _work(connection, memory_name, length, role, params, cancel_event):
                     json.dumps({"status": "progress", "done": done, "total": total}).encode()
                 )
 
+            from hashlib import sha256
+            from .proof import retry_source
+
+            selected = params.get("selected")
+            scores = {}
+            if selected is not None:
+                previous = None
+                if params.get("checkpoint"):
+                    previous = Document.open(Path(params["checkpoint"]))
+                    if sha256(previous.data).hexdigest() != params["checksum"]:
+                        raise ValueError("Checkpoint has changed. Start a new review.")
+                document = retry_source(document, selected, params["degrees"], previous)
             export = (
                 document.export_searchable_layer_copy
                 if params.get("preserve_pages")
@@ -75,6 +87,8 @@ def _work(connection, memory_name, length, role, params, cancel_event):
             document.sources.update(Path(p) for p in params.get("source_paths", []))
             document.source_identities.update(tuple(key) for key in params.get("source_ids", []))
             options = {"mixed": params.get("mixed", False)} if params.get("preserve_pages") else {}
+            if selected is not None:
+                options.update(selected=selected, ocr_scores=scores)
             export(
                 Path(params["path"]),
                 overwrite=params["overwrite"],
@@ -84,7 +98,7 @@ def _work(connection, memory_name, length, role, params, cancel_event):
                 cancelled=cancel_event.is_set,
                 **options,
             )
-            connection.send_bytes(json.dumps({"status": "ocr"}).encode())
+            connection.send_bytes(json.dumps({"status": "ocr", "scores": scores}).encode())
         else:
             raise ValueError("Unknown worker operation.")
     except Exception as exc:
