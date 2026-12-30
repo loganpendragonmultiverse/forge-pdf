@@ -738,6 +738,8 @@ class Document:
         language: str = "eng",
         progress: Callable[[int, int], None] | None = None,
         mixed: bool = False,
+        selected: list[int] | None = None,
+        ocr_scores: dict | None = None,
         cancelled: Callable[[], bool] | None = None,
     ) -> None:
         """Add invisible OCR text to a copy of simple, image-based PDF pages.
@@ -746,7 +748,16 @@ class Document:
         Refuse complex geometry, forms, signatures and pages with existing text
         rather than risk a misleading or misaligned OCR layer.
         """
-        if self.count > 20:
+        if selected is not None and (
+            not selected
+            or len(selected) > 20
+            or not mixed
+            or min(selected) < 0
+            or max(selected) >= self.count
+            or self.count > 100
+        ):
+            raise ValueError("Choose up to 20 pages in a document of at most 100 pages.")
+        if selected is None and self.count > 20:
             raise ValueError("OCR text-layer export supports up to 20 pages.")
         path = path.resolve()
         if path.suffix.lower() != ".pdf":
@@ -767,6 +778,8 @@ class Document:
             raise ValueError("OCR text-layer export does not support forms or signed PDFs.")
         eligible = set()
         for index, page in enumerate(writer.pages):
+            if selected is not None and index not in selected:
+                continue
             if mixed and page.extract_text().strip():
                 continue
             box = page.mediabox
@@ -842,6 +855,7 @@ class Document:
                             str(dpi),
                             "-c",
                             "textonly_pdf=1",
+                            *(["-c", "tessedit_create_tsv=1"] if ocr_scores is not None else []),
                             "pdf",
                         ],
                         stdout=subprocess.PIPE,
@@ -876,6 +890,12 @@ class Document:
                             else "no PDF"
                         )
                         raise ValueError(f"OCR engine failed on page {index + 1}: {message}")
+                    if ocr_scores is not None:
+                        from .proof import word_score
+
+                        tsv = result.with_suffix(".tsv")
+                        ocr_scores[str(index)] = word_score(tsv)
+                        tsv.unlink(missing_ok=True)
                     layer_reader = PdfReader(result.with_suffix(".pdf"))
                     if len(layer_reader.pages) != 1:
                         raise ValueError("OCR did not return one text-layer page.")

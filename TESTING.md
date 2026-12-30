@@ -118,3 +118,19 @@ Check odd booklet padding, TIFF frame order, chapter boundaries, revision inputs
 ## Verify saved PDF crops across all page rotations
 
 Save and reopen cropped pages at all four right angles. Compare the rendered pixels, dimensions and extracted text against the edited document.
+
+### Pillow packaging check
+
+For GHSA-rr9w-vmjp-9cg9 the Windows build excludes the unused ImageMath module
+and its native helper. Check the packaged archive and PyInstaller inventory
+for both modules and exercise image import, rendering and OCR with that build.
+This limits exposure in the bundle only. Keep the full dependency audit enabled
+and require a fixed Pillow release and a clean audit before shipping.
+
+### Scan review
+
+Run `python -m pytest tests/test_proof.py`. The synthetic engine verifies
+per-page language selection, confidence, rotation, repeat processing and
+preservation of earlier results. It does not measure recognition accuracy.
+Also try a native bundle with mixed text and scans. Check the rendered HTML
+in a browser, change the checkpoint and confirm the app refuses to reuse it.

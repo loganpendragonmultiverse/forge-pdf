@@ -151,6 +151,11 @@ def main():
             "PyInstaller",
             "--noconfirm",
             "--windowed",
+            # Forge PDF does not use ImageMath. Keep GHSA-rr9w-vmjp-9cg9 out of the bundle.
+            "--exclude-module",
+            "PIL.ImageMath",
+            "--exclude-module",
+            "PIL._imagingmath",
             "--name",
             name,
             "--paths",

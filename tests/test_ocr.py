@@ -2,6 +2,7 @@
 
 import io
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -62,7 +63,8 @@ def test_ocr_language_and_cancellation_preserve_target(tmp_path):
     document = Document(make_scan())
     bundle = tmp_path / "engine"
     (bundle / "tessdata").mkdir(parents=True)
-    (bundle / "tesseract.exe").write_bytes(b"placeholder")
+    engine = "tesseract.exe" if sys.platform == "win32" else "tesseract"
+    (bundle / engine).write_bytes(b"placeholder")
     (bundle / "tessdata" / "eng.traineddata").write_bytes(b"placeholder")
     target = tmp_path / "existing.pdf"
     target.write_bytes(b"keep")

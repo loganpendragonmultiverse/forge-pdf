@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Review exports side by side and repeat OCR on selected scans without discarding previous results.
+
 ## 1.8.1 - 2026-12-16
 
 - Update PDF handling to pypdf 7.3.1, pypdfium2 5.15.2 and ReportLab 5.1.3. Verify saved crops at every page rotation.
